@@ -59,8 +59,10 @@ img {
 
 .hero {
   min-height: 100vh;
-  background-image: linear-gradient(rgba(14, 24, 39, 0.68), rgba(14, 24, 39, 0.5)),
-    url("https://as2.ftcdn.net/jpg/07/66/97/67/1000_F_766976724_EkGZG3dRWcLXGSTVUkET2S7Rl2TmTJZ0.jpg");
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(rgba(14, 24, 39, 0.85), rgba(14, 24, 39, 0.5)),
+    url("Grit_trap_II.jpg");
   background-size: cover;
   background-position: center;
   color: var(--white);
@@ -100,7 +102,7 @@ img {
 
 .logo-image {
   display: block;
-  width: 192px;
+  width: clamp(220px, 16vw, 300px);
   height: auto;
   filter: none;
 }
@@ -159,7 +161,10 @@ img {
 }
 
 .hero h1 {
-  max-width: 680px;
+  position: relative;
+  left: -96px;
+  max-width: 960px;
+  overflow-wrap: break-word;
   margin: 0;
   font-size: clamp(2.8rem, 6vw, 5rem);
   line-height: 1.05;
@@ -174,11 +179,33 @@ main {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
   gap: 3rem;
-  align-items: center;
+  align-items: start;
 }
 
 .intro-text {
   max-width: 560px;
+}
+
+.intro-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 100%;
+}
+
+.intro-details {
+  display: grid;
+  gap: 1.35rem;
+  margin-top: 1.8rem;
+}
+
+.intro-details h3 {
+  margin: 0 0 0.7rem;
+  color: var(--accent-dark);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .section-label {
@@ -201,19 +228,25 @@ main {
 }
 
 .intro-image {
+  width: calc(100% - 1.5rem);
+  margin: 0 0 0 auto;
   overflow: hidden;
-  border-radius: 1.5rem;
-  box-shadow: 0 1.5rem 3rem var(--shadow);
+  border-radius: 1rem;
+  background: var(--panel-strong);
+  box-shadow: 0 1rem 2rem rgba(17, 24, 39, 0.1);
 }
 
 .intro-image img {
   width: 100%;
-  height: 390px;
+  height: 250px;
   object-fit: cover;
+  object-position: center 100%;
+  filter: saturate(0.75) contrast(0.96);
 }
 
 .partner-banner {
-  margin: 1.3rem auto 0;
+  width: calc(100% - 1.5rem);
+  margin: 1.3rem 0 0 auto;
   padding: 0;
 }
 
@@ -271,7 +304,7 @@ main {
   align-items: center;
   justify-content: center;
   align-self: flex-start;
-  margin-top: -0.2rem;
+  margin-top: 0.7rem;
   margin-bottom: 0.4rem;
   margin-left: auto;
   text-decoration: none;
@@ -287,6 +320,87 @@ main {
 .partner-banner a:hover {
   transform: translateY(-1px);
   background: rgba(255, 255, 255, 0.18);
+}
+
+.event-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  width: calc(100% - 1.5rem);
+  margin: 0.9rem 0 0 auto;
+  padding: 1rem 1.2rem;
+  border: 1px solid rgba(156, 114, 67, 0.28);
+  border-radius: 1rem;
+  background: linear-gradient(135deg, var(--white), var(--panel-strong));
+  box-shadow: 0 0.8rem 1.8rem rgba(17, 24, 39, 0.08);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.event-banner-logo {
+  width: 112px;
+  max-height: 64px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.event-banner-event {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.event-banner-event-copy {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.event-banner:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 1rem 2rem rgba(17, 24, 39, 0.12);
+}
+
+.event-banner:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 3px;
+}
+
+.event-banner-copy {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.event-banner-eyebrow {
+  color: var(--accent-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.event-banner-title {
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.event-banner-date {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.event-banner-link {
+  white-space: nowrap;
+  color: var(--accent-dark);
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .contact {
@@ -344,14 +458,34 @@ main {
     grid-template-columns: 1fr;
   }
 
+  .hero h1 {
+    position: static;
+    left: auto;
+    transform: none;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .intro-image,
+  .partner-banner,
+  .event-banner {
+    width: 100%;
+  }
+
+  .partner-banner {
+    margin-right: 0;
+  }
+
   .partner-banner-inner {
     flex-direction: column;
     align-items: flex-start;
   }
 
   .hero-content {
-    align-items: center;
-    text-align: center;
+    align-items: flex-start;
+    text-align: left;
   }
 
   .topbar {
@@ -360,23 +494,35 @@ main {
 }
 
 @media (max-width: 540px) {
+  .event-banner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .hero {
     min-height: 80vh;
   }
 
   .hero-content {
     min-height: calc(80vh - 96px);
+    width: 100%;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.8rem, 8vw, 2.6rem);
+    line-height: 1.05;
+    padding-inline: 1.25rem;
   }
 
   .logo {
-    padding: 0.7rem 0.9rem;
+    left: 24px;
+    top: 24px;
   }
 
-  .logo-text {
-    font-size: 0.7rem;
+  .logo-image {
+    width: 210px;
   }
 
   .intro-image img {
-    height: 360px;
+    height: 250px;
   }
 }
