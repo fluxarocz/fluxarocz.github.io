@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Čerpací stanice — Technická vizualizace (Offline)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090d16;
+      color: #e2e8f0;
+      font-family: 'Inter Display', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    button, input, select, textarea {
+      font-family: 'Inter Display', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    .font-mono-tech { font-family: 'Inter Display', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* Layout & utility classes */
+    .relative { position: relative; }
+    .fixed { position: fixed; }
+    .inset-4 { inset: 1rem; }
+    .top-3 { top: 0.75rem; }
+    .right-3 { right: 0.75rem; }
+    .bottom-3 { bottom: 0.75rem; }
+    .left-1\/2 { left: 50%; }
+    .-translate-x-1\/2 { transform: translateX(-50%); }
+    .z-20 { z-index: 20; }
+    .z-30 { z-index: 30; }
+    .z-50 { z-index: 50; }
+    .w-full { width: 100%; }
+    .h-full { height: 100%; }
+    .w-80 { width: 20rem; }
+    .h-16 { height: 4rem; }
+    .flex-1 { flex: 1 1 0%; }
+    .max-w-xs { max-width: 20rem; }
+    .max-w-md { max-width: 28rem; }
+    .max-w-\[96vw\] { max-width: 96vw; }
+    .max-h-\[calc\(100vh-2\.5rem\)\] { max-height: calc(100vh - 2.5rem); }
+    .overflow-y-auto { overflow-y: auto; }
+    .overflow-hidden { overflow: hidden; }
+    .select-none { user-select: none; }
+    .pointer-events-auto { pointer-events: auto; }
+    .pointer-events-none { pointer-events: none; }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-baseline { align-items: baseline; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-3\.5 > * + * { margin-top: 0.875rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .p-1\.5 { padding: 0.375rem; }
+    .p-4 { padding: 1rem; }
+    .p-6 { padding: 1.5rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+
+    .text-\[11px\] { font-size: 11px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+    .text-6xl { font-size: 3.75rem; line-height: 1; }
+    .tracking-wide { letter-spacing: 0.04em; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .leading-relaxed { line-height: 1.625; }
+
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+
+    .border { border-width: 1px; border-style: solid; }
+    .border-transparent { border-color: transparent; }
+    .border-slate-700\/60 { border-color: rgba(51, 65, 85, 0.6); }
+    .border-slate-700\/70 { border-color: rgba(51, 65, 85, 0.7); }
+    .border-sky-400\/50 { border-color: rgba(56, 189, 248, 0.5); }
+    .border-emerald-400\/70 { border-color: rgba(52, 211, 153, 0.7); }
+    .border-amber-400\/70 { border-color: rgba(251, 191, 36, 0.7); }
+    .border-rose-400\/70 { border-color: rgba(251, 113, 133, 0.7); }
+    .border-rose-500\/50 { border-color: rgba(244, 63, 94, 0.5); }
+
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-slate-900\/85 { background-color: rgba(15, 23, 42, 0.85); }
+    .bg-slate-900\/88 { background-color: rgba(15, 23, 42, 0.88); }
+    .bg-slate-950 { background-color: #020617; }
+    .bg-slate-950\/95 { background-color: rgba(2, 6, 23, 0.95); }
+    .bg-slate-800\/60 { background-color: rgba(30, 41, 59, 0.6); }
+    .bg-slate-800\/70 { background-color: rgba(30, 41, 59, 0.7); }
+    .bg-sky-400 { background-color: #38bdf8; }
+    .bg-sky-500\/20 { background-color: rgba(14, 165, 233, 0.2); }
+    .bg-emerald-500\/25 { background-color: rgba(16, 185, 129, 0.25); }
+    .bg-cyan-400 { background-color: #22d3ee; }
+    .bg-amber-400 { background-color: #fbbf24; }
+    .bg-amber-500\/25 { background-color: rgba(245, 158, 11, 0.25); }
+    .bg-rose-500\/25 { background-color: rgba(244, 63, 94, 0.25); }
+
+    .text-slate-100 { color: #f1f5f9; }
+    .text-slate-200 { color: #e2e8f0; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-sky-300 { color: #7dd3fc; }
+    .text-sky-400 { color: #38bdf8; }
+    .text-emerald-300 { color: #6ee7b7; }
+    .text-cyan-400 { color: #22d3ee; }
+    .text-amber-300 { color: #fcd34d; }
+    .text-rose-300 { color: #fda4af; }
+    .text-rose-400 { color: #fb7185; }
+
+    .backdrop-blur-md { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.35); }
+    .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55); }
+    .transition { transition: all 0.15s ease; }
+
+    button { background: transparent; border: none; font: inherit; color: inherit; cursor: pointer; }
+    .hover\:bg-slate-800:hover { background-color: #1e293b; }
+    .hover\:bg-slate-800\/95:hover { background-color: rgba(30, 41, 59, 0.95); }
+
+    @media (min-width: 640px) {
+      .sm\:w-96 { width: 24rem; }
+      .sm\:gap-2 { gap: 0.5rem; }
+      .sm\:p-2 { padding: 0.5rem; }
+    }
+
+    .level-band {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(251, 191, 36, 0.22);
+      border-left: 2px dashed rgba(251, 191, 36, 0.9);
+      border-right: 2px dashed rgba(251, 191, 36, 0.9);
+      pointer-events: none;
+    }
+    .level-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .pump-active-glow {
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55), 0 0 22px rgba(245, 158, 11, 0.35);
+    }
+
+    #control-panel {
+      width: min(12rem, calc(100% - 1rem));
+      max-height: calc(100vh - 7rem);
+      gap: 0.5rem;
+    }
+
+    .control-card {
+      padding: 0.65rem;
+      background: rgba(15, 23, 42, 0.55);
+      border-color: rgba(148, 163, 184, 0.3);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .control-card > * + * { margin-top: 0.5rem; }
+    .pump-list, .inflow-buttons { flex-direction: column; align-items: stretch; }
+    .level-reading { flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+    #control-panel .text-xl, #control-panel .text-lg {
+      font-size: 0.9rem;
+      line-height: 1.2;
+    }
+    #water-value { font-size: 2rem; }
+    #control-panel .h-16 { height: 2rem; }
+    #pump-pill-1, #pump-pill-2 {
+      min-width: 0;
+      gap: 0.2rem;
+      padding: 0.4rem 0.5rem;
+      font-size: 0.65rem;
+      line-height: 1.1;
+    }
+    #pump-state-1, #pump-state-2 { font-size: 0.65rem; }
+    #control-panel .level-labels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.25rem;
+      font-size: 0.65rem;
+      letter-spacing: 0;
+      line-height: 1.2;
+    }
+    .level-labels span:nth-child(2) { grid-row: 2; }
+    .level-labels span:nth-child(3) { grid-row: 2; text-align: right; }
+    .level-labels span:nth-child(4) { grid-row: 1; grid-column: 2; text-align: right; }
+    #inflow-allow-btn, #inflow-stop-btn {
+      min-height: 2.5rem;
+      padding: 0.35rem 0.25rem;
+      font-size: 0.75rem;
+      line-height: 1.1;
+    }
+
+    .camera-nav { width: max-content; }
+
+    @media (max-width: 900px) {
+      #control-panel {
+        top: 0.5rem;
+        right: 0.5rem;
+        gap: 0.5rem;
+      }
+    }
+
+    @media (max-width: 540px) {
+      #control-panel { width: min(10rem, calc(100% - 1rem)); }
+    }
+
+    @media (max-width: 900px) and (max-height: 500px) {
+      #control-panel { max-height: calc(100vh - 5rem); }
+    }
+
+    @media (max-width: 600px) and (max-height: 500px) {
+      #control-panel { max-height: calc(100vh - 7rem); }
+    }
+
+    #part-tooltip { pointer-events: none; transition: opacity 0.12s ease; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container" class="relative w-full h-full select-none">
+    <nav
+      aria-label="Pohledy kamery"
+      class="camera-nav fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 rounded-2xl bg-slate-900/85 backdrop-blur-md border border-slate-700/70 p-1.5 sm:p-2 shadow-2xl max-w-[96vw]"
+    >
+      <button data-cam="iso" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-400/50 transition">Izometrie</button>
+      <button data-cam="section" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition">Bokorys / Řez</button>
+      <button data-cam="plan" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition">Půdorys (shora)</button>
+      <button data-cam="pumps" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition">Detail čerpadel</button>
+      <button data-cam="top-mech" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 border border-transparent transition">Boční nátok &amp; česle</button>
+    </nav>
+
+    <aside
+      id="control-panel"
+      class="fixed top-3 right-3 z-20 overflow-y-auto flex flex-col gap-3 text-xs pointer-events-none"
+    >
+      <!-- Panýlek: Stav nádrže a čerpadel -->
+      <div class="control-card pointer-events-auto rounded-2xl bg-slate-900/88 backdrop-blur-md border border-slate-700/70 p-4 shadow-2xl space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xl font-bold text-slate-100">Nádrž</span>
+        </div>
+
+        <div class="pump-list flex items-center gap-2">
+          <div id="pump-pill-1" class="flex-1 py-2 px-3 rounded-xl border border-slate-700/70 bg-slate-950 text-slate-400 font-mono-tech text-xs font-bold flex items-center justify-between transition">
+            <span>ČERPADLO #1</span>
+            <span id="pump-state-1" class="text-[11px] font-semibold text-slate-500">VYP</span>
+          </div>
+          <div id="pump-pill-2" class="flex-1 py-2 px-3 rounded-xl border border-slate-700/70 bg-slate-950 text-slate-400 font-mono-tech text-xs font-bold flex items-center justify-between transition">
+            <span>ČERPADLO #2</span>
+            <span id="pump-state-2" class="text-[11px] font-semibold text-slate-500">VYP</span>
+          </div>
+        </div>
+
+        <div class="level-reading flex items-baseline justify-between gap-2">
+          <span id="water-value" class="font-mono-tech text-6xl font-extrabold text-cyan-400">1.10 m</span>
+          <span id="water-percent" class="font-mono-tech text-lg font-bold text-slate-200">22.9 %</span>
+        </div>
+
+        <div class="relative w-full h-16 rounded-xl bg-slate-950 overflow-hidden border border-slate-700/80">
+          <div id="pump-zone-band" class="level-band"></div>
+          <div id="water-level-bar" class="h-full bg-cyan-400 transition" style="width: 22.9%"></div>
+          <div id="marker-pump-stop" class="level-marker bg-sky-400"></div>
+          <div id="marker-pump-start" class="level-marker bg-amber-400"></div>
+        </div>
+
+        <div class="level-labels flex justify-between text-xs font-mono-tech tracking-wide text-slate-400">
+          <span>0.00 m</span>
+          <span class="text-sky-300">VYP 1.00 m</span>
+          <span class="text-amber-300">ZAP 2.50 m</span>
+          <span>4.80 m</span>
+        </div>
+      </div>
+
+      <!-- Oddělený panýlek: Ovládání přítoku -->
+      <div class="control-card pointer-events-auto rounded-2xl bg-slate-900/88 backdrop-blur-md border border-slate-700/70 p-4 shadow-2xl space-y-2.5">
+        <div class="text-lg font-bold text-slate-100 px-0.5">Ovládání přítoku</div>
+        <div class="inflow-buttons flex items-center gap-2.5">
+          <button
+            id="inflow-allow-btn"
+            type="button"
+            aria-pressed="true"
+            class="flex-1 py-3 px-3 rounded-xl border text-sm font-semibold transition text-center bg-emerald-500/25 border-emerald-400/70 text-emerald-300 shadow-xl"
+          >
+            Přítok povolit
+          </button>
+          <button
+            id="inflow-stop-btn"
+            type="button"
+            aria-pressed="false"
+            class="flex-1 py-3 px-3 rounded-xl border text-sm font-semibold transition text-center bg-slate-800/70 border-slate-700/60 text-slate-400 hover:bg-slate-800"
+          >
+            Přítok zastavit
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div id="part-tooltip" class="fixed z-30 hidden rounded-lg bg-slate-950/95 border border-sky-400/50 px-3 py-1.5 text-xs text-slate-100 shadow-xl max-w-xs">
+      <div id="tooltip-title" class="font-semibold text-sky-300"></div>
+      <div id="tooltip-desc" class="text-[11px] text-slate-300 mt-0.5"></div>
+    </div>
+
+    <div id="error-box" class="fixed inset-4 z-50 hidden items-center justify-center bg-slate-950/95 backdrop-blur-md p-6">
+      <div class="max-w-md rounded-2xl border border-rose-500/50 bg-slate-900 p-6 text-slate-100 shadow-2xl space-y-3">
+        <h2 class="text-base font-semibold text-rose-400">Chyba při inicializaci 3D scény</h2>
+        <p id="error-message" class="text-xs font-mono-tech text-slate-300 leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lokální soubory knihoven bez přístupu k internetu -->
+  <script src="./libs/three.min.js"></script>
+  <script src="./libs/OrbitControls.js"></script>
+  <script src="./libs/BufferGeometryUtils.js"></script>
+
+  <script>
+    function showFatalError(msg) {
+      const box = document.getElementById('error-box');
+      const text = document.getElementById('error-message');
+      if (text) text.textContent = msg;
+      if (box) { box.classList.remove('hidden'); box.classList.add('flex'); }
+      console.error('[3D Čerpací stanice]', msg);
+    }
+
+    window.addEventListener('load', () => {
+      try {
+        if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+          showFatalError('Chybí lokální soubory ./libs/three.min.js nebo ./libs/OrbitControls.js.');
+          return;
+        }
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x090d16);
+        scene.fog = new THREE.FogExp2(0x090d16, 0.018);
+
+        const camera = new THREE.PerspectiveCamera(45, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.05, 120);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.1;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 0.8;
+        controls.maxDistance = 28;
+        controls.target.set(0, 2.2, 0);
+
+        scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
+        const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, 0.75);
+        hemiLight.position.set(0, 12, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+        dirLight.position.set(6, 10, 7);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.set(1024, 1024);
+        Object.assign(dirLight.shadow.camera, { near: 1, far: 30, left: -6, right: 6, top: 6, bottom: -6 });
+        scene.add(dirLight);
+
+        const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.4);
+        fillLight.position.set(-6, 4, -5);
+        scene.add(fillLight);
+
+        const interactiveMeshes = [];
+        function registerPart(mesh, title, desc) {
+          mesh.userData.partInfo = { title, desc };
+          interactiveMeshes.push(mesh);
+          return mesh;
+        }
+
+        function mergeGeometriesSafe(geos) {
+          if (!geos || geos.length === 0) return null;
+          if (THREE.BufferGeometryUtils?.mergeBufferGeometries) {
+            const merged = THREE.BufferGeometryUtils.mergeBufferGeometries(geos, false);
+            geos.forEach((g) => g.dispose());
+            return merged;
+          }
+          return geos[0];
+        }
+
+        const WALL_THICK = 0.24;
+        const SLAB_THICK = 0.35;
+        const PUMP_BAND = { min: 1.0, max: 2.5 };
+        const FLOAT_LEVELS = { min: 0.7, crit: 2.8 };
+        const R_INNER = 1.45;
+        const R_OUTER = R_INNER + WALL_THICK;
+        const SHAFT_HEIGHT = 5.40;
+        const MAX_WATER_HEIGHT = 4.80;
+
+        // Rychlosti simulace (m / s)
+        const INFLOW_RISE_RATE = 0.22;
+        const PUMP_DRAW_RATE = 0.48;
+
+        let currentWaterHeight = 1.10;
+        let inflowActive = true;
+        let simulationRunning = true;
+
+        // Střídání čerpadel: runningPumpIndex (0 = žádné, 1 = #1, 2 = #2), nextPumpIndex (1 nebo 2)
+        let runningPumpIndex = 0;
+        let nextPumpIndex = 1;
+
+        function isPumpRunning(idx) {
+          return runningPumpIndex === idx;
+        }
+
+        const wasteColors = {
+          waterColor: 0x5a4a1a,
+          waterEmissive: 0x3a2a0a,
+          streamColor: 0x8b6f47,
+          streamEmissive: 0x5a4a1a,
+          dropletColor: 0xc9a876
+        };
+
+        const concreteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, metalness: 0.05, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false });
+        const concreteSolidEdgeMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8, metalness: 0.1, transparent: true, opacity: 0.55 });
+        const pumpMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.38, metalness: 0.65 });
+        const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.75 });
+        const flangeMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.3, metalness: 0.7 });
+        const greenSteelMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4, metalness: 0.55 });
+        const innerBoreMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7, side: THREE.BackSide });
+        const flowRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 });
+        const pipeMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35, metalness: 0.55 });
+
+        const waterMat = new THREE.MeshStandardMaterial({ color: wasteColors.waterColor, emissive: wasteColors.waterEmissive, emissiveIntensity: 0.25, roughness: 0.18, metalness: 0.1, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false });
+        const streamMat = new THREE.MeshStandardMaterial({ color: wasteColors.streamColor, emissive: wasteColors.streamEmissive, emissiveIntensity: 0.25, roughness: 0.2, metalness: 0.05, transparent: true, opacity: 0.72 });
+        const dropletMat = new THREE.MeshBasicMaterial({ color: wasteColors.dropletColor, transparent: true, opacity: 0.85 });
+
+        const concreteGroup = new THREE.Group();
+        const pumpsGroup = new THREE.Group();
+        const ladderGroup = new THREE.Group();
+        const topMechGroup = new THREE.Group();
+        const waterGroup = new THREE.Group();
+        scene.add(concreteGroup, pumpsGroup, ladderGroup, topMechGroup, waterGroup);
+
+        let waterMesh = null;
+        let inletStreamMesh = null;
+        let streamCurve = null;
+        let dropletsInstanced = null;
+        let dropletConfigs = [];
+        let pumpBodyGroups = [];
+        let floatVisualItems = [];
+        let pumpFlowData = {
+          1: { curve: null, rings: [], pipeMeshes: [] },
+          2: { curve: null, rings: [], pipeMeshes: [] },
+          common: { curve: null, rings: [], pipeMeshes: [] }
+        };
+        let streamAnchors = { inletInX: -0.95, inletPipeY: 3.43, screenZ: -0.82, screenCenterX: -0.60, screenTopY: 3.21, screenCenterY: 2.95 };
+
+        const clock = new THREE.Clock();
+        let isAnimatingLoopRunning = false;
+        let singleFrameRequested = false;
+        let dampingFramesLeft = 0;
+        let targetCamPos = null;
+        let targetControlsTarget = null;
+
+        function hasContinuousAnimation() {
+          return simulationRunning || inflowActive || runningPumpIndex !== 0 || Boolean(targetCamPos && targetControlsTarget) || dampingFramesLeft > 0;
+        }
+
+        function requestRender() {
+          if (isAnimatingLoopRunning || singleFrameRequested) return;
+          singleFrameRequested = true;
+          requestAnimationFrame(() => {
+            singleFrameRequested = false;
+            if (!isAnimatingLoopRunning) {
+              controls.update();
+              renderer.render(scene, camera);
+              if (hasContinuousAnimation()) startAnimationLoop();
+            }
+          });
+        }
+
+        function startAnimationLoop() {
+          if (isAnimatingLoopRunning) return;
+          isAnimatingLoopRunning = true;
+          clock.getDelta();
+          requestAnimationFrame(animate);
+        }
+
+        function clearGroupMeshes(group) {
+          while (group.children.length > 0) {
+            const child = group.children[0];
+            child.traverse((node) => {
+              if ((node.isMesh || node.isInstancedMesh) && node.geometry) node.geometry.dispose();
+            });
+            group.remove(child);
+          }
+        }
+
+        function initLevelIndicatorMarkers() {
+          const minPct = Math.min(100, Math.max(0, (PUMP_BAND.min / MAX_WATER_HEIGHT) * 100));
+          const maxPct = Math.min(100, Math.max(0, (PUMP_BAND.max / MAX_WATER_HEIGHT) * 100));
+          const bandEl = document.getElementById('pump-zone-band');
+          const startMarker = document.getElementById('marker-pump-start');
+          const stopMarker = document.getElementById('marker-pump-stop');
+
+          bandEl.style.left = `${minPct.toFixed(1)}%`;
+          bandEl.style.width = `${Math.max(0, maxPct - minPct).toFixed(1)}%`;
+          stopMarker.style.left = `${minPct.toFixed(1)}%`;
+          startMarker.style.left = `${maxPct.toFixed(1)}%`;
+        }
+
+        function syncPumpFlowVisibility() {
+          const p1On = isPumpRunning(1);
+          const p2On = isPumpRunning(2);
+          const anyOn = p1On || p2On;
+
+          pumpFlowData[1].rings.forEach((r) => { r.visible = p1On; });
+          pumpFlowData[2].rings.forEach((r) => { r.visible = p2On; });
+          pumpFlowData.common.rings.forEach((r) => { r.visible = anyOn; });
+
+          if (!p1On) pumpFlowData[1].pipeMeshes.forEach((m) => { m.emissiveIntensity = 0; });
+          if (!p2On) pumpFlowData[2].pipeMeshes.forEach((m) => { m.emissiveIntensity = 0; });
+          if (!anyOn) pumpFlowData.common.pipeMeshes.forEach((m) => { m.emissiveIntensity = 0; });
+
+          pumpBodyGroups.forEach((pb) => {
+            const active = isPumpRunning(pb.userData.pumpIndex);
+            if (!active && pb.userData.basePos) pb.position.copy(pb.userData.basePos);
+          });
+
+          const pill1 = document.getElementById('pump-pill-1');
+          const pill2 = document.getElementById('pump-pill-2');
+          const state1 = document.getElementById('pump-state-1');
+          const state2 = document.getElementById('pump-state-2');
+
+          const updatePumpPill = (pill, stateEl, active) => {
+            if (active) {
+              pill.className = 'flex-1 py-2 px-3 rounded-xl border border-amber-400/70 bg-amber-500/25 text-amber-300 font-mono-tech text-xs font-extrabold flex items-center justify-between transition pump-active-glow';
+              stateEl.textContent = 'BĚŽÍ';
+              stateEl.className = 'text-[11px] font-extrabold text-amber-300';
+            } else {
+              pill.className = 'flex-1 py-2 px-3 rounded-xl border border-slate-700/70 bg-slate-950 text-slate-400 font-mono-tech text-xs font-bold flex items-center justify-between transition';
+              stateEl.textContent = 'VYP';
+              stateEl.className = 'text-[11px] font-semibold text-slate-500';
+            }
+          };
+
+          updatePumpPill(pill1, state1, p1On);
+          updatePumpPill(pill2, state2, p2On);
+        }
+
+        function updateWaterLevelDisplay() {
+          const clamped = Math.max(0, Math.min(MAX_WATER_HEIGHT, currentWaterHeight));
+          const pct = Math.min(100, Math.max(0, (clamped / MAX_WATER_HEIGHT) * 100));
+
+          document.getElementById('water-value').textContent = `${clamped.toFixed(2)} m`;
+          document.getElementById('water-percent').textContent = `${pct.toFixed(1)} %`;
+          document.getElementById('water-level-bar').style.width = `${pct.toFixed(1)}%`;
+
+          if (waterMesh) waterMesh.scale.y = Math.max(0.005, clamped);
+          updateInflowStreamGeometry();
+          updateFloatVisuals();
+        }
+
+        function setWaterLevel(heightMeters) {
+          currentWaterHeight = Math.max(0, Math.min(MAX_WATER_HEIGHT, Number(heightMeters) || 0));
+          updateWaterLevelDisplay();
+          requestRender();
+        }
+
+        window.setWaterLevel = setWaterLevel;
+
+        function updateInflowStreamGeometry() {
+          const { inletInX, inletPipeY, screenZ, screenCenterX, screenTopY, screenCenterY } = streamAnchors;
+          const streamBottomY = Math.min(screenCenterY - 0.12, Math.max(0.02, currentWaterHeight));
+          const points = [
+            new THREE.Vector3(inletInX - 0.10, inletPipeY - 0.03, screenZ),
+            new THREE.Vector3((inletInX + screenCenterX) * 0.5, inletPipeY - 0.05, screenZ),
+            new THREE.Vector3(screenCenterX - 0.04, screenTopY + 0.01, screenZ),
+            new THREE.Vector3(screenCenterX + 0.06, screenCenterY, screenZ)
+          ];
+          if (streamBottomY < screenCenterY - 0.16) {
+            points.push(new THREE.Vector3(screenCenterX + 0.10, (screenCenterY + streamBottomY) * 0.5, screenZ));
+          }
+          points.push(new THREE.Vector3(screenCenterX + 0.14, streamBottomY, screenZ));
+          streamCurve = new THREE.CatmullRomCurve3(points);
+
+          if (inletStreamMesh) {
+            inletStreamMesh.geometry?.dispose();
+            inletStreamMesh.geometry = new THREE.TubeGeometry(streamCurve, 24, 0.075, 12, false);
+            inletStreamMesh.visible = inflowActive;
+          }
+          if (dropletsInstanced) dropletsInstanced.visible = inflowActive;
+        }
+
+        function updateFloatVisuals() {
+          const minActive = currentWaterHeight >= FLOAT_LEVELS.min;
+          const critActive = currentWaterHeight >= FLOAT_LEVELS.crit;
+          floatVisualItems.forEach((item) => {
+            const active = item.key === 'min' ? minActive : critActive;
+            item.mesh.rotation.z = active ? -0.42 : item.dryTilt;
+            item.material.emissiveIntensity = active ? 0.55 : 0.0;
+          });
+        }
+
+        function createHollowPipeGeo(innerR, outerR, len, segs = 22) {
+          const h = len / 2;
+          const pts = [
+            new THREE.Vector2(innerR, -h),
+            new THREE.Vector2(outerR, -h),
+            new THREE.Vector2(outerR, h),
+            new THREE.Vector2(innerR, h),
+            new THREE.Vector2(innerR, -h)
+          ];
+          const geo = new THREE.LatheGeometry(pts, segs);
+          geo.rotateZ(Math.PI / 2);
+          return geo;
+        }
+
+        function rebuildTankAssembly() {
+          interactiveMeshes.length = 0;
+          [concreteGroup, pumpsGroup, ladderGroup, topMechGroup, waterGroup].forEach(clearGroupMeshes);
+          dropletsInstanced = null;
+          dropletConfigs = [];
+          pumpBodyGroups = [];
+          floatVisualItems = [];
+          pumpFlowData = {
+            1: { curve: null, rings: [], pipeMeshes: [] },
+            2: { curve: null, rings: [], pipeMeshes: [] },
+            common: { curve: null, rings: [], pipeMeshes: [] }
+          };
+
+          const yJunctionY = Math.min(2.15, Math.max(1.55, SHAFT_HEIGHT * 0.38));
+          const headerTopY = Math.min(3.15, Math.max(2.15, SHAFT_HEIGHT * 0.51));
+          const screenCenterY = Math.max(2.55, SHAFT_HEIGHT - 2.45);
+          const walkwayY = Math.max(3.25, SHAFT_HEIGHT - 1.68);
+
+          const baseSlab = registerPart(
+            new THREE.Mesh(new THREE.CylinderGeometry(R_OUTER + 0.14, R_OUTER + 0.14, SLAB_THICK, 48), concreteSolidEdgeMat),
+            'Základová deska jímky',
+            'Železobetonová základová deska válcové čerpací stanice.'
+          );
+          baseSlab.position.y = -SLAB_THICK / 2;
+          baseSlab.receiveShadow = true;
+          concreteGroup.add(baseSlab);
+
+          const wallMesh = registerPart(
+            new THREE.Mesh(new THREE.LatheGeometry([
+              new THREE.Vector2(R_INNER, 0),
+              new THREE.Vector2(R_OUTER, 0),
+              new THREE.Vector2(R_OUTER, SHAFT_HEIGHT),
+              new THREE.Vector2(R_INNER, SHAFT_HEIGHT),
+              new THREE.Vector2(R_INNER, 0)
+            ], 48), concreteMat),
+            'Válcový plášť jímky (řez)',
+            'Železobetonová obvodová stěna otevřené čerpací jímky.'
+          );
+          wallMesh.receiveShadow = true;
+          concreteGroup.add(wallMesh);
+
+          const topRimGeo = new THREE.TorusGeometry((R_INNER + R_OUTER) / 2, WALL_THICK / 2, 10, 48);
+          topRimGeo.rotateX(Math.PI / 2);
+          const topRimMesh = registerPart(new THREE.Mesh(topRimGeo, concreteSolidEdgeMat), 'Horní koruna stěny nádrže', 'Horní zakončení stěny otevřené čerpací jímky.');
+          topRimMesh.position.y = SHAFT_HEIGHT;
+          concreteGroup.add(topRimMesh);
+
+          const supportFrame = registerPart(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 1.35), darkMetalMat), 'Základový rám čerpadel', 'Ocelový kotevní rám na dně jímky nesoucí patková kolena.');
+          supportFrame.position.set(-0.34, 0.04, 0);
+          supportFrame.receiveShadow = true;
+          pumpsGroup.add(supportFrame);
+
+          const branchRadius = 0.072;
+          const guideTopY = SHAFT_HEIGHT - 0.12;
+          const makePipeMat = () => new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x0284c7, emissiveIntensity: 0, roughness: 0.35, metalness: 0.55 });
+          const commonPipeMat = makePipeMat();
+
+          function buildPumpAssembly(zOffset, indexLabel) {
+            const singlePump = new THREE.Group();
+            singlePump.position.set(0, 0, zOffset);
+            singlePump.userData.pumpIndex = indexLabel;
+
+            const branchPipeMat = makePipeMat();
+            const riserX = -0.62;
+            const guideX = -0.30;
+            const inletPortY = 0.28;
+            const riserJoinY = 0.42;
+
+            const pedestalBase = registerPart(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.34), darkMetalMat), `Základna patky čerpadla #${indexLabel}`, 'Litá základna patkového kolena kotvená ke dnu jímky.');
+            pedestalBase.position.set(-0.46, 0.06, 0);
+            singlePump.add(pedestalBase);
+
+            const footBendCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(guideX, inletPortY, 0),
+              new THREE.Vector3(-0.44, inletPortY, 0),
+              new THREE.Vector3(-0.56, 0.31, 0),
+              new THREE.Vector3(riserX, riserJoinY, 0)
+            ]);
+            const footBendMesh = registerPart(new THREE.Mesh(new THREE.TubeGeometry(footBendCurve, 16, branchRadius, 12, false), darkMetalMat), `Patkové koleno výtlaku #${indexLabel}`, 'Litinové patkové koleno spojující výtlačné hrdlo se svislým výtlakem.');
+            footBendMesh.castShadow = true;
+            singlePump.add(footBendMesh);
+
+            const footRiserFlange = registerPart(new THREE.Mesh(new THREE.CylinderGeometry(branchRadius + 0.042, branchRadius + 0.042, 0.045, 16), flangeMat), `Příruba patkového kolena #${indexLabel}`, 'Těsný přírubový spoj patkového kolena a svislé větve.');
+            footRiserFlange.position.set(riserX, riserJoinY, 0);
+            singlePump.add(footRiserFlange);
+
+            const seatFlange = new THREE.Mesh(new THREE.CylinderGeometry(branchRadius + 0.036, branchRadius + 0.036, 0.035, 16), flangeMat);
+            seatFlange.rotation.z = Math.PI / 2;
+            seatFlange.position.set(guideX - 0.018, inletPortY, 0);
+            singlePump.add(seatFlange);
+
+            const horizConn = registerPart(new THREE.Mesh(new THREE.CylinderGeometry(branchRadius, branchRadius, 0.26, 14), pumpMat), `Výtlačné hrdlo čerpadla #${indexLabel}`, 'Výtlačné hrdlo čerpadla přitlačené k sedlu patkového kolena.');
+            horizConn.rotation.z = Math.PI / 2;
+            horizConn.position.set(-0.17, inletPortY, 0);
+            singlePump.add(horizConn);
+
+            const claw1 = new THREE.BoxGeometry(0.09, 0.22, 0.30); claw1.translate(guideX + 0.045, inletPortY, 0);
+            const claw2 = new THREE.BoxGeometry(0.18, 0.13, 0.14); claw2.translate(guideX + 0.16, inletPortY + 0.01, 0);
+            const claw3 = new THREE.BoxGeometry(0.09, 0.06, 0.30); claw3.translate(guideX + 0.045, 0.13, 0);
+            singlePump.add(registerPart(new THREE.Mesh(mergeGeometriesSafe([claw1, claw2, claw3]), darkMetalMat), `Vodicí třmen (saně) čerpadla #${indexLabel}`, 'Vodicí saně objímající vodicí tyče.'));
+
+            const guideRodX = guideX + 0.045;
+            const guideRodLen = guideTopY - 0.12;
+            const rodGeos = [];
+            const sleeveGeos = [];
+            [-0.10, 0.10].forEach((gz) => {
+              const rGeo = new THREE.CylinderGeometry(0.016, 0.016, guideRodLen, 10); rGeo.translate(guideRodX, 0.12 + guideRodLen / 2, gz);
+              const sGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.24, 10); sGeo.translate(guideRodX, inletPortY, gz);
+              rodGeos.push(rGeo);
+              sleeveGeos.push(sGeo);
+            });
+            singlePump.add(registerPart(new THREE.Mesh(mergeGeometriesSafe(rodGeos), greenSteelMat), `Vodicí tyče čerpadla #${indexLabel}`, 'Dvojice nerezových vodicích tyčí.'));
+            singlePump.add(new THREE.Mesh(mergeGeometriesSafe(sleeveGeos), darkMetalMat));
+
+            const wallDistX = -Math.sqrt(Math.max(0.2, R_INNER * R_INNER - zOffset * zOffset));
+            const bracketLen = Math.abs(wallDistX - guideRodX) + 0.05;
+            const topGuideBracket = registerPart(new THREE.Mesh(new THREE.BoxGeometry(bracketLen, 0.05, 0.30), darkMetalMat), `Horní držák vodicích tyčí #${indexLabel}`, 'Horní stěnový držák vodicích tyčí.');
+            topGuideBracket.position.set(guideRodX - bracketLen / 2 + 0.04, guideTopY, 0);
+            singlePump.add(topGuideBracket);
+
+            const pumpBodyGroup = new THREE.Group();
+            pumpBodyGroup.position.set(-0.02, 0.42, 0);
+            pumpBodyGroup.rotation.z = -0.18;
+
+            const volute = registerPart(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.24, 18), pumpMat), `Hydraulická část čerpadla #${indexLabel}`, 'Spodní hydraulické těleso ponorného čerpadla.');
+            volute.position.y = -0.14;
+            volute.castShadow = true;
+
+            const motorHousing = registerPart(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.46, 18), pumpMat), `Elektromotor čerpadla #${indexLabel}`, 'Vodotěsný elektromotor ponorného čerpadla.');
+            motorHousing.position.y = 0.20;
+            motorHousing.castShadow = true;
+
+            const topCap = new THREE.CylinderGeometry(0.12, 0.16, 0.08, 16); topCap.translate(0, 0.47, 0);
+            const handle = new THREE.TorusGeometry(0.09, 0.022, 8, 16, Math.PI); handle.translate(0, 0.50, 0);
+            const pumpHandle = registerPart(new THREE.Mesh(mergeGeometriesSafe([topCap, handle]), darkMetalMat), `Závěsné madlo čerpadla #${indexLabel}`, 'Zvedací madlo pro manipulaci s čerpadlem.');
+
+            pumpBodyGroup.add(volute, motorHousing, pumpHandle);
+            pumpBodyGroup.userData = {
+              basePos: pumpBodyGroup.position.clone(),
+              phaseOffset: indexLabel * 1.4,
+              pumpIndex: indexLabel
+            };
+            pumpBodyGroups.push(pumpBodyGroup);
+            singlePump.add(pumpBodyGroup);
+
+            const branchStraightTopY = Math.min(1.25, yJunctionY - 0.72);
+            const riserLen = Math.max(0.25, branchStraightTopY - riserJoinY);
+            const riserPipe = registerPart(new THREE.Mesh(new THREE.CylinderGeometry(branchRadius, branchRadius, riserLen, 16), branchPipeMat), `Výtlačná větev čerpadla #${indexLabel}`, 'Výtlačné potrubí vedoucí do Y-kusu.');
+            riserPipe.position.set(riserX, riserJoinY + riserLen / 2, 0);
+            riserPipe.castShadow = true;
+            pumpFlowData[indexLabel].pipeMeshes.push(riserPipe);
+
+            const flange = registerPart(new THREE.Mesh(new THREE.CylinderGeometry(branchRadius + 0.042, branchRadius + 0.042, 0.045, 16), flangeMat), `Přírubový spoj výtlaku #${indexLabel}`, 'Příruba výtlačné větve.');
+            flange.position.set(riserX, riserJoinY + riserLen * 0.55, 0);
+
+            const yArmCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(riserX, branchStraightTopY, 0),
+              new THREE.Vector3(riserX, branchStraightTopY + (yJunctionY - branchStraightTopY) * 0.25, -zOffset * 0.08),
+              new THREE.Vector3(riserX, branchStraightTopY + (yJunctionY - branchStraightTopY) * 0.50, -zOffset * 0.35),
+              new THREE.Vector3(riserX, branchStraightTopY + (yJunctionY - branchStraightTopY) * 0.75, -zOffset * 0.75),
+              new THREE.Vector3(riserX, yJunctionY - 0.025, -zOffset * 0.98)
+            ]);
+            const yArmPipe = registerPart(new THREE.Mesh(new THREE.TubeGeometry(yArmCurve, 18, branchRadius, 12, false), branchPipeMat), `Zakulacené rameno Y-kusu #${indexLabel}`, 'Větev spojující výtlak do společného řadu.');
+            yArmPipe.castShadow = true;
+            pumpFlowData[indexLabel].pipeMeshes.push(yArmPipe);
+
+            singlePump.add(riserPipe, flange, yArmPipe);
+
+            pumpFlowData[indexLabel].curve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(guideX + 0.10, inletPortY, zOffset),
+              new THREE.Vector3(-0.46, inletPortY, zOffset),
+              new THREE.Vector3(riserX, riserJoinY, zOffset),
+              new THREE.Vector3(riserX, (riserJoinY + branchStraightTopY) * 0.5, zOffset),
+              new THREE.Vector3(riserX, branchStraightTopY, zOffset),
+              new THREE.Vector3(riserX, branchStraightTopY + (yJunctionY - branchStraightTopY) * 0.25, zOffset * 0.92),
+              new THREE.Vector3(riserX, branchStraightTopY + (yJunctionY - branchStraightTopY) * 0.50, zOffset * 0.65),
+              new THREE.Vector3(riserX, branchStraightTopY + (yJunctionY - branchStraightTopY) * 0.75, zOffset * 0.25),
+              new THREE.Vector3(riserX, yJunctionY - 0.025, zOffset * 0.02)
+            ]);
+
+            const ringGeo = new THREE.TorusGeometry(branchRadius + 0.011, 0.011, 8, 18);
+            const activeFlag = isPumpRunning(indexLabel);
+            for (let r = 0; r < 7; r++) {
+              const ringMesh = new THREE.Mesh(ringGeo, flowRingMat);
+              ringMesh.userData.phase = r / 7;
+              ringMesh.visible = activeFlag;
+              pumpsGroup.add(ringMesh);
+              pumpFlowData[indexLabel].rings.push(ringMesh);
+            }
+            return singlePump;
+          }
+
+          const p1Assembly = buildPumpAssembly(-0.42, 1);
+          const p2Assembly = buildPumpAssembly(0.42, 2);
+          pumpsGroup.add(p1Assembly, p2Assembly);
+
+          const bendRadius = 0.24;
+          const outletStartX = -0.62 - bendRadius;
+          const outletLen = Math.max(0.35, R_OUTER - Math.abs(outletStartX) + 0.22);
+          const activePipeR = 0.098;
+          const activeInnerR = activePipeR - 0.022;
+
+          const yJunctionHub = registerPart(new THREE.Mesh(new THREE.LatheGeometry([
+            new THREE.Vector2(branchRadius * 0.95, -0.04),
+            new THREE.Vector2(branchRadius * 0.98, 0),
+            new THREE.Vector2(activePipeR * 0.90, 0.05),
+            new THREE.Vector2(activePipeR, 0.12)
+          ], 18), flangeMat), 'Sběrný Y-kus', 'Tvarovka slučující výtlaky obou čerpadel.');
+          yJunctionHub.position.set(-0.62, yJunctionY, 0);
+
+          const mainHeaderLen = Math.max(0.35, headerTopY - yJunctionY);
+          const mainHeaderPipe = registerPart(new THREE.Mesh(new THREE.CylinderGeometry(activePipeR, activePipeR, mainHeaderLen, 16), commonPipeMat), 'Společné výtlačné potrubí', 'Hlavní svislý výtlačný řad za Y-spojením.');
+          mainHeaderPipe.position.set(-0.62, yJunctionY + mainHeaderLen / 2, 0);
+          mainHeaderPipe.castShadow = true;
+          pumpFlowData.common.pipeMeshes.push(mainHeaderPipe);
+
+          const mainHeaderFlange = registerPart(new THREE.Mesh(new THREE.CylinderGeometry(activePipeR + 0.048, activePipeR + 0.048, 0.05, 16), flangeMat), 'Příruba společného výtlačného řadu', 'Přírubový spoj společného potrubí.');
+          mainHeaderFlange.position.set(-0.62, yJunctionY + mainHeaderLen * 0.5, 0);
+
+          const mainTopElbow = registerPart(new THREE.Mesh(new THREE.TorusGeometry(bendRadius, activePipeR, 12, 20, Math.PI / 2), commonPipeMat), 'Zakulacený oblouk společného výtlaku', '90° oblouk výtlačného potrubí.');
+          mainTopElbow.position.set(-0.62 - bendRadius, headerTopY, 0);
+          pumpFlowData.common.pipeMeshes.push(mainTopElbow);
+
+          const mainOutletPipe = registerPart(new THREE.Mesh(createHollowPipeGeo(activeInnerR, activePipeR, outletLen), commonPipeMat), 'Výstupní duté potrubí společného výtlaku', 'Společné výtlačné potrubí prostupující stěnou.');
+          mainOutletPipe.position.set(outletStartX - outletLen / 2, headerTopY + bendRadius, 0);
+          mainOutletPipe.castShadow = true;
+          pumpFlowData.common.pipeMeshes.push(mainOutletPipe);
+
+          const innerBore = new THREE.Mesh(new THREE.CylinderGeometry(activeInnerR - 0.002, activeInnerR - 0.002, outletLen - 0.01, 18, 1, true), innerBoreMat);
+          innerBore.rotation.z = Math.PI / 2;
+          innerBore.position.copy(mainOutletPipe.position);
+
+          pumpsGroup.add(yJunctionHub, mainHeaderPipe, mainHeaderFlange, mainTopElbow, mainOutletPipe, innerBore);
+
+          const endFlange = registerPart(new THREE.Mesh(createHollowPipeGeo(activeInnerR, activePipeR + 0.048, 0.05), flangeMat), 'Výstupní příruba výtlaku', 'Vnější připojovací příruba výtlačného řadu.');
+          endFlange.position.set(outletStartX - outletLen, headerTopY + bendRadius, 0);
+          pumpsGroup.add(endFlange);
+
+          const boltGeos = [];
+          for (let b = 0; b < 8; b++) {
+            const ang = (b / 8) * Math.PI * 2;
+            const boltR = activePipeR + 0.026;
+            const bGeo = new THREE.CylinderGeometry(0.01, 0.01, 0.068, 6);
+            bGeo.rotateZ(Math.PI / 2);
+            bGeo.translate(outletStartX - outletLen, headerTopY + bendRadius + Math.sin(ang) * boltR, Math.cos(ang) * boltR);
+            boltGeos.push(bGeo);
+          }
+          pumpsGroup.add(new THREE.Mesh(mergeGeometriesSafe(boltGeos), darkMetalMat));
+
+          const commonCurvePoints = [
+            new THREE.Vector3(-0.62, yJunctionY + 0.04, 0),
+            new THREE.Vector3(-0.62, headerTopY, 0)
+          ];
+          for (let s = 1; s <= 6; s++) {
+            const theta = (s / 6) * (Math.PI / 2);
+            commonCurvePoints.push(new THREE.Vector3(-0.62 - bendRadius + Math.cos(theta) * bendRadius, headerTopY + Math.sin(theta) * bendRadius, 0));
+          }
+          commonCurvePoints.push(new THREE.Vector3(outletStartX - outletLen + 0.02, headerTopY + bendRadius, 0));
+          pumpFlowData.common.curve = new THREE.CatmullRomCurve3(commonCurvePoints);
+
+          const commonRingGeo = new THREE.TorusGeometry(activePipeR + 0.012, 0.012, 8, 20);
+          const anyPumpActive = runningPumpIndex !== 0;
+          for (let r = 0; r < 7; r++) {
+            const ringMesh = new THREE.Mesh(commonRingGeo, flowRingMat);
+            ringMesh.userData.phase = r / 7;
+            ringMesh.visible = anyPumpActive;
+            pumpsGroup.add(ringMesh);
+            pumpFlowData.common.rings.push(ringMesh);
+          }
+
+          const ladderX = R_INNER - 0.18;
+          const ladderWidth = 0.44;
+          const ladderBottomY = 0.25;
+          const ladderTopY = SHAFT_HEIGHT - 0.05;
+          const ladderHeight = ladderTopY - ladderBottomY;
+
+          const ladderSteelGeos = [];
+          const ladderBracketGeos = [];
+          [-ladderWidth / 2, ladderWidth / 2].forEach((zOff) => {
+            const railGeo = new THREE.BoxGeometry(0.035, ladderHeight, 0.06);
+            railGeo.translate(ladderX, ladderBottomY + ladderHeight / 2, zOff);
+            ladderSteelGeos.push(railGeo);
+          });
+          const rungCount = Math.max(12, Math.round(ladderHeight / 0.30));
+          for (let r = 0; r < rungCount; r++) {
+            const ry = ladderBottomY + 0.18 + r * ((ladderHeight - 0.32) / (rungCount - 1));
+            const rungGeo = new THREE.CylinderGeometry(0.016, 0.016, ladderWidth, 10);
+            rungGeo.rotateX(Math.PI / 2);
+            rungGeo.translate(ladderX, ry, 0);
+            ladderSteelGeos.push(rungGeo);
+          }
+          ladderGroup.add(registerPart(new THREE.Mesh(mergeGeometriesSafe(ladderSteelGeos), greenSteelMat), 'Vstupní žebřík', 'Ocelový vstupní žebřík upevněný ke stěně nádrže.'));
+
+          for (let by = 0.65; by <= ladderTopY - 0.15; by += 1.55) {
+            [-ladderWidth / 2, ladderWidth / 2].forEach((zOff) => {
+              const bGeo = new THREE.BoxGeometry(0.20, 0.04, 0.04);
+              bGeo.translate(ladderX + 0.09, by, zOff);
+              ladderBracketGeos.push(bGeo);
+            });
+          }
+          ladderGroup.add(registerPart(new THREE.Mesh(mergeGeometriesSafe(ladderBracketGeos), darkMetalMat), 'Kotevní konzoly žebříku', 'Ocelové kotvy žebříku.'));
+
+          const floatMountAngle = 0.68;
+          const floatWallX = Math.cos(floatMountAngle) * R_INNER;
+          const floatWallZ = Math.sin(floatMountAngle) * R_INNER;
+          const floatDirX = -Math.cos(floatMountAngle);
+          const floatDirZ = -Math.sin(floatMountAngle);
+
+          [
+            { key: 'min', label: 'Plovák — Minimum', desc: 'Spodní hladinový plovák (0.70 m).', floatY: FLOAT_LEVELS.min, tilt: 0.30, color: 0x38bdf8 },
+            { key: 'crit', label: 'Plovák — Kritické maximum', desc: 'Horní havarijní plovák (2.80 m).', floatY: FLOAT_LEVELS.crit, tilt: 0.22, color: 0xef4444 }
+          ].forEach((fc) => {
+            const mountBracket = registerPart(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.08), darkMetalMat), `Držák na stěně — ${fc.label}`, 'Stěnový úchyt plováku.');
+            mountBracket.position.set(floatWallX + floatDirX * 0.07, fc.floatY, floatWallZ + floatDirZ * 0.07);
+            mountBracket.rotation.y = -floatMountAngle;
+
+            const floatMat = new THREE.MeshStandardMaterial({ color: fc.color, emissive: fc.color, emissiveIntensity: 0, roughness: 0.32, metalness: 0.25 });
+            const floatBody = registerPart(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.17, 14), floatMat), fc.label, fc.desc);
+            floatBody.position.set(floatWallX + floatDirX * 0.22, fc.floatY, floatWallZ + floatDirZ * 0.22);
+            floatBody.rotation.set(0, -floatMountAngle, fc.tilt);
+
+            const capTop = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), floatMat); capTop.position.y = 0.085;
+            const capBot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 8), floatMat); capBot.position.y = -0.085;
+            floatBody.add(capTop, capBot);
+            ladderGroup.add(mountBracket, floatBody);
+
+            floatVisualItems.push({ key: fc.key, mesh: floatBody, material: floatMat, dryTilt: fc.tilt });
+          });
+
+          const walkwayHalfZ = Math.min(1.12, R_INNER * 0.72);
+          const walkwayStartX = -0.18;
+          const walkwayEndX = Math.sqrt(Math.max(0.1, R_INNER * R_INNER - walkwayHalfZ * walkwayHalfZ)) - 0.03;
+          const hatchHalf = 0.34;
+          const hatchCenterX = ladderX - 0.34;
+
+          const beamGeos = [];
+          const anchorGeos = [];
+          [-walkwayHalfZ, -hatchHalf, hatchHalf, walkwayHalfZ].forEach((bz) => {
+            const xEnd = Math.sqrt(Math.max(0.05, R_INNER * R_INNER - bz * bz)) - 0.02;
+            const len = Math.max(0.2, xEnd - walkwayStartX);
+            const bGeo = new THREE.BoxGeometry(len, 0.075, 0.055); bGeo.translate(walkwayStartX + len / 2, walkwayY - 0.04, bz);
+            const aGeo = new THREE.BoxGeometry(0.14, 0.12, 0.09); aGeo.translate(xEnd, walkwayY - 0.05, bz);
+            beamGeos.push(bGeo);
+            anchorGeos.push(aGeo);
+          });
+          ladderGroup.add(
+            registerPart(new THREE.Mesh(mergeGeometriesSafe(beamGeos), darkMetalMat), 'Nosníky pochozího roštu', 'Nosné profily podlahového roštu.'),
+            registerPart(new THREE.Mesh(mergeGeometriesSafe(anchorGeos), darkMetalMat), 'Kotevní konzoly pochozího roštu', 'Kotvy nosníků roštu.')
+          );
+
+          const gratingGeos = [];
+          [
+            { x0: walkwayStartX, x1: hatchCenterX - hatchHalf, z0: -walkwayHalfZ, z1: walkwayHalfZ },
+            { x0: hatchCenterX - hatchHalf, x1: walkwayEndX, z0: -walkwayHalfZ, z1: -hatchHalf },
+            { x0: hatchCenterX - hatchHalf, x1: walkwayEndX, z0: hatchHalf, z1: walkwayHalfZ },
+            { x0: hatchCenterX + hatchHalf, x1: walkwayEndX, z0: -hatchHalf, z1: hatchHalf }
+          ].forEach((p) => {
+            const pw = p.x1 - p.x0;
+            const pd = p.z1 - p.z0;
+            if (pw <= 0.05 || pd <= 0.05) return;
+            const cx = (p.x0 + p.x1) / 2;
+            const cz = (p.z0 + p.z1) / 2;
+            [-pd / 2 + 0.015, pd / 2 - 0.015].forEach((dz) => { const g = new THREE.BoxGeometry(pw, 0.032, 0.024); g.translate(cx, walkwayY, cz + dz); gratingGeos.push(g); });
+            [-pw / 2 + 0.015, pw / 2 - 0.015].forEach((dx) => { const g = new THREE.BoxGeometry(0.024, 0.032, pd); g.translate(cx + dx, walkwayY, cz); gratingGeos.push(g); });
+            for (let gx = p.x0 + 0.045; gx < p.x1 - 0.03; gx += 0.065) {
+              const g = new THREE.BoxGeometry(0.008, 0.028, pd - 0.02); g.translate(gx, walkwayY, cz); gratingGeos.push(g);
+            }
+          });
+          if (gratingGeos.length) {
+            ladderGroup.add(registerPart(new THREE.Mesh(mergeGeometriesSafe(gratingGeos), greenSteelMat), 'Obslužný pochozí pororošt', 'Ocelový pororošt v horní části stanice.'));
+          }
+
+          const railGeos = [];
+          for (let i = 0; i < 4; i++) {
+            const pz = -walkwayHalfZ + (i / 3) * (walkwayHalfZ * 2);
+            const g = new THREE.CylinderGeometry(0.02, 0.02, 1.02, 8); g.translate(walkwayStartX + 0.03, walkwayY + 0.51, pz); railGeos.push(g);
+          }
+          [1.02, 0.5304].forEach((ry) => {
+            const g = new THREE.CylinderGeometry(0.022, 0.022, walkwayHalfZ * 2 + 0.04, 10); g.rotateX(Math.PI / 2); g.translate(walkwayStartX + 0.03, walkwayY + ry, 0); railGeos.push(g);
+          });
+          ladderGroup.add(registerPart(new THREE.Mesh(mergeGeometriesSafe(railGeos), greenSteelMat), 'Bezpečnostní zábradlí pochozího roštu', 'Ochranné zábradlí lávky.'));
+
+          const radarGroup = new THREE.Group();
+          radarGroup.position.set(Math.min(hatchCenterX - hatchHalf - 0.14, 0.22), walkwayY - 0.04, 0);
+          const radarMount = registerPart(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.14), darkMetalMat), 'Montážní konzola radaru Siemens LR100', 'Konzola pod roštem pro radar.');
+          radarMount.position.y = -0.02;
+          const siemensBlueMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.35 });
+          const radarBody = registerPart(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.12, 16), siemensBlueMat), 'Radarový hladinoměr Siemens SITRANS LR100', 'Bezkontaktní radarový snímač výšky hladiny.');
+          radarBody.position.y = -0.10;
+          const rThread = new THREE.CylinderGeometry(0.034, 0.034, 0.045, 14); rThread.translate(0, -0.18, 0);
+          const rLens = new THREE.SphereGeometry(0.036, 14, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); rLens.translate(0, -0.20, 0);
+          const radarLens = registerPart(new THREE.Mesh(mergeGeometriesSafe([rThread, rLens]), darkMetalMat), 'Anténa radaru Siemens LR100', 'Anténa radarového snímače.');
+          const beamLen = Math.max(0.4, (walkwayY - 0.24) - currentWaterHeight);
+          const radarBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.22, beamLen, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, depthWrite: false }));
+          radarBeam.position.y = -0.22 - beamLen / 2;
+          radarGroup.add(radarMount, radarBody, radarLens, radarBeam);
+          ladderGroup.add(radarGroup);
+
+          const screenZ = -Math.min(0.82, R_INNER * 0.56);
+          const wallXAtScreenZ = -Math.sqrt(Math.max(0.2, R_INNER * R_INNER - screenZ * screenZ));
+          const outerWallXAtScreenZ = -Math.sqrt(Math.max(0.2, R_OUTER * R_OUTER - screenZ * screenZ));
+          const screenW = 0.44, screenH = 0.52, screenD = 0.46;
+          const screenCenterX = wallXAtScreenZ + 0.58;
+          const screenTopY = screenCenterY + screenH / 2;
+
+          const screenGroup = new THREE.Group();
+          screenGroup.position.set(screenCenterX, screenCenterY, screenZ);
+          const basketGeos = [];
+          const botG = new THREE.BoxGeometry(screenW, 0.03, screenD); botG.translate(0, -screenH / 2, 0); basketGeos.push(botG);
+          [
+            { w: screenW, d: 0.03, x: 0, z: -screenD / 2 },
+            { w: screenW, d: 0.03, x: 0, z: screenD / 2 },
+            { w: 0.03, d: screenD, x: -screenW / 2, z: 0 },
+            { w: 0.03, d: screenD, x: screenW / 2, z: 0 }
+          ].forEach((rb) => { const g = new THREE.BoxGeometry(rb.w, 0.035, rb.d); g.translate(rb.x, screenH / 2, rb.z); basketGeos.push(g); });
+          for (let i = 0; i < 8; i++) {
+            const ox = -screenW / 2 + 0.05 + i * ((screenW - 0.10) / 7);
+            const oz = -screenD / 2 + 0.05 + i * ((screenD - 0.10) / 7);
+            [-screenD / 2 + 0.02, screenD / 2 - 0.02].forEach((zs) => { const g = new THREE.CylinderGeometry(0.011, 0.011, screenH, 6); g.translate(ox, 0, zs); basketGeos.push(g); });
+            [-screenW / 2 + 0.02, screenW / 2 - 0.02].forEach((xs) => { const g = new THREE.CylinderGeometry(0.011, 0.011, screenH, 6); g.translate(xs, 0, oz); basketGeos.push(g); });
+          }
+          screenGroup.add(registerPart(new THREE.Mesh(mergeGeometriesSafe(basketGeos), greenSteelMat), 'Sběrný česlicový koš', 'Česlicový koš zachycující hrubé nečistoty z nátoku.'));
+
+          const screenBracketGeos = [];
+          [-screenH / 2 + 0.06, screenH / 2 - 0.06].forEach((yo) => {
+            [-screenD / 2 + 0.06, screenD / 2 - 0.06].forEach((zo) => {
+              const g = new THREE.BoxGeometry(0.38, 0.045, 0.045); g.translate(-screenW / 2 - 0.17, yo, zo); screenBracketGeos.push(g);
+            });
+          });
+          const guideBottomY = screenCenterY - screenH / 2 - 0.06;
+          const guideRailH = SHAFT_HEIGHT - guideBottomY;
+          [-screenD / 2 - 0.03, screenD / 2 + 0.03].forEach((gz) => {
+            const g = new THREE.BoxGeometry(0.04, guideRailH, 0.04); g.translate(-screenW / 2 - 0.01, guideBottomY + guideRailH / 2 - screenCenterY, gz); screenBracketGeos.push(g);
+          });
+          screenGroup.add(registerPart(new THREE.Mesh(mergeGeometriesSafe(screenBracketGeos), darkMetalMat), 'Stěnové vedení a konzoly česlicového koše', 'Vodicí profily a konzoly koše.'));
+          topMechGroup.add(screenGroup);
+
+          const inletOuterR = 0.14, inletInnerR = 0.115;
+          const inletPipeY = screenTopY + 0.22;
+          const inletOutX = outerWallXAtScreenZ - 0.24;
+          const inletInX = wallXAtScreenZ + 0.10;
+          const inletPipeLen = inletInX - inletOutX;
+
+          const inletPipeMesh = registerPart(new THREE.Mesh(createHollowPipeGeo(inletInnerR, inletOuterR, inletPipeLen, 24), pipeMat), 'Krátká dutá nátoková trubka', 'Přívodní potrubí nad sběrným košem.');
+          inletPipeMesh.position.set(inletOutX + inletPipeLen / 2, inletPipeY, screenZ);
+          inletPipeMesh.castShadow = true;
+
+          const innerBoreMesh = new THREE.Mesh(new THREE.CylinderGeometry(inletInnerR - 0.002, inletInnerR - 0.002, inletPipeLen - 0.01, 20, 1, true), innerBoreMat);
+          innerBoreMesh.rotation.z = Math.PI / 2;
+          innerBoreMesh.position.copy(inletPipeMesh.position);
+
+          const collarGeo = new THREE.TorusGeometry(inletOuterR + 0.025, 0.032, 10, 22);
+          collarGeo.rotateY(Math.PI / 2);
+          collarGeo.translate((wallXAtScreenZ + outerWallXAtScreenZ) / 2, inletPipeY, screenZ);
+          const inletBoltGeos = [collarGeo];
+          for (let b = 0; b < 8; b++) {
+            const ang = (b / 8) * Math.PI * 2;
+            const g = new THREE.CylinderGeometry(0.011, 0.011, 0.075, 6);
+            g.rotateZ(Math.PI / 2);
+            g.translate(inletOutX + 0.02, inletPipeY + Math.sin(ang) * (inletOuterR + 0.042), screenZ + Math.cos(ang) * (inletOuterR + 0.042));
+            inletBoltGeos.push(g);
+          }
+
+          const outerFlangeGeo = new THREE.TorusGeometry(inletOuterR + 0.038, 0.038, 10, 22); outerFlangeGeo.rotateY(Math.PI / 2);
+          const outerInletFlange = registerPart(new THREE.Mesh(outerFlangeGeo, flangeMat), 'Vnější vstupní příruba nátoku', 'Přírubový spoj přívodu.');
+          outerInletFlange.position.set(inletOutX + 0.02, inletPipeY, screenZ);
+
+          const innerNozzleGeo = new THREE.TorusGeometry(inletOuterR + 0.015, 0.022, 8, 22); innerNozzleGeo.rotateY(Math.PI / 2);
+          const inletNozzleFlange = registerPart(new THREE.Mesh(innerNozzleGeo, flangeMat), 'Vnitřní vyústění dutého nátoku', 'Ústí přívodu nad česlicovým košem.');
+          inletNozzleFlange.position.set(inletInX - 0.01, inletPipeY, screenZ);
+
+          topMechGroup.add(
+            inletPipeMesh,
+            innerBoreMesh,
+            registerPart(new THREE.Mesh(mergeGeometriesSafe(inletBoltGeos), darkMetalMat), 'Stěnová průchodka a šrouby nátoku', 'Prostup potrubí stěnou.'),
+            outerInletFlange,
+            inletNozzleFlange
+          );
+
+          streamAnchors = { inletInX, inletPipeY, screenZ, screenCenterX, screenTopY, screenCenterY };
+          const waterGeo = new THREE.CylinderGeometry(R_INNER - 0.015, R_INNER - 0.015, 1.0, 40);
+          waterGeo.translate(0, 0.5, 0);
+          waterMesh = registerPart(new THREE.Mesh(waterGeo, waterMat), 'Hladina čerpané kapaliny v jímce', 'Aktuální výška hladiny v jímce.');
+          waterMesh.scale.y = Math.max(0.005, currentWaterHeight);
+
+          inletStreamMesh = registerPart(new THREE.Mesh(new THREE.BufferGeometry(), streamMat), 'Proud vody z nátoku přes česle', 'Přitékající voda na hladinu.');
+
+          const dropletCount = 24;
+          dropletsInstanced = new THREE.InstancedMesh(new THREE.SphereGeometry(0.024, 6, 6), dropletMat, dropletCount);
+          dropletsInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          dropletsInstanced.visible = inflowActive;
+          waterGroup.add(waterMesh, inletStreamMesh, dropletsInstanced);
+
+          dropletConfigs = Array.from({ length: dropletCount }, (_, i) => ({
+            phase: i / dropletCount,
+            jitterX: (Math.random() - 0.5) * 0.11,
+            jitterZ: (Math.random() - 0.5) * 0.11
+          }));
+
+          updateWaterLevelDisplay();
+          syncPumpFlowVisibility();
+          updateCameraPresetTargets();
+          requestRender();
+        }
+
+        const cameraPresets = {
+          iso: { pos: new THREE.Vector3(5.6, 5.1, 5.6), target: new THREE.Vector3(0, 2.6, 0) },
+          section: { pos: new THREE.Vector3(0, 2.7, 8.4), target: new THREE.Vector3(0, 2.7, 0) },
+          plan: { pos: new THREE.Vector3(0.01, 9.4, 0.01), target: new THREE.Vector3(0, 1.8, 0) },
+          pumps: { pos: new THREE.Vector3(1.8, 1.25, 2.2), target: new THREE.Vector3(-0.35, 0.65, 0) },
+          'top-mech': { pos: new THREE.Vector3(-1.95, 3.85, 1.45), target: new THREE.Vector3(-0.60, 3.15, -0.82) }
+        };
+
+        function updateCameraPresetTargets() {
+          const rScale = R_INNER / 1.45;
+          const hScale = SHAFT_HEIGHT / 5.40;
+          const distScale = Math.max(rScale, hScale);
+          cameraPresets.iso.pos.set(5.6 * distScale, 5.1 * hScale, 5.6 * distScale);
+          cameraPresets.iso.target.set(0, SHAFT_HEIGHT * 0.48, 0);
+          cameraPresets.section.pos.set(0, SHAFT_HEIGHT * 0.5, 8.4 * distScale);
+          cameraPresets.section.target.set(0, SHAFT_HEIGHT * 0.5, 0);
+          cameraPresets.plan.pos.set(0.01, SHAFT_HEIGHT + 4.0 * rScale, 0.01);
+          cameraPresets.plan.target.set(0, SHAFT_HEIGHT * 0.35, 0);
+          cameraPresets['top-mech'].pos.set(streamAnchors.screenCenterX - 1.35, streamAnchors.screenCenterY + 0.90, streamAnchors.screenZ + 2.25);
+          cameraPresets['top-mech'].target.set(streamAnchors.screenCenterX, streamAnchors.screenCenterY + 0.20, streamAnchors.screenZ);
+        }
+
+        function setCameraPreset(key) {
+          const preset = cameraPresets[key];
+          if (!preset) return;
+          targetCamPos = preset.pos.clone();
+          targetControlsTarget = preset.target.clone();
+          document.querySelectorAll('.cam-btn').forEach((btn) => {
+            const active = btn.dataset.cam === key;
+            btn.classList.toggle('bg-sky-500/20', active);
+            btn.classList.toggle('text-sky-300', active);
+            btn.classList.toggle('border-sky-400/50', active);
+            btn.classList.toggle('text-slate-300', !active);
+            btn.classList.toggle('border-transparent', !active);
+          });
+          startAnimationLoop();
+        }
+
+        controls.addEventListener('start', () => {
+          targetCamPos = null;
+          targetControlsTarget = null;
+          dampingFramesLeft = 45;
+          startAnimationLoop();
+        });
+        controls.addEventListener('change', () => {
+          dampingFramesLeft = Math.max(dampingFramesLeft, 24);
+          requestRender();
+        });
+        document.querySelectorAll('.cam-btn').forEach((btn) => btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam)));
+
+        const inflowAllowBtn = document.getElementById('inflow-allow-btn');
+        const inflowStopBtn = document.getElementById('inflow-stop-btn');
+
+        function updateInflowButtonsUI() {
+          inflowAllowBtn.setAttribute('aria-pressed', String(inflowActive));
+          inflowStopBtn.setAttribute('aria-pressed', String(!inflowActive));
+
+          if (inflowActive) {
+            inflowAllowBtn.className = 'flex-1 py-3 px-3 rounded-xl border text-sm font-semibold transition text-center bg-emerald-500/25 border-emerald-400/70 text-emerald-300 shadow-xl';
+            inflowStopBtn.className = 'flex-1 py-3 px-3 rounded-xl border text-sm font-semibold transition text-center bg-slate-800/70 border-slate-700/60 text-slate-400 hover:bg-slate-800';
+          } else {
+            inflowAllowBtn.className = 'flex-1 py-3 px-3 rounded-xl border text-sm font-semibold transition text-center bg-slate-800/70 border-slate-700/60 text-slate-400 hover:bg-slate-800';
+            inflowStopBtn.className = 'flex-1 py-3 px-3 rounded-xl border text-sm font-semibold transition text-center bg-rose-500/25 border-rose-400/70 text-rose-300 shadow-xl';
+          }
+          if (inletStreamMesh) inletStreamMesh.visible = inflowActive;
+          if (dropletsInstanced) dropletsInstanced.visible = inflowActive;
+        }
+
+        function setInflowState(allow) {
+          inflowActive = Boolean(allow);
+          simulationRunning = true;
+          updateInflowButtonsUI();
+          startAnimationLoop();
+        }
+
+        inflowAllowBtn.addEventListener('click', () => setInflowState(true));
+        inflowStopBtn.addEventListener('click', () => setInflowState(false));
+
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const tooltip = document.getElementById('part-tooltip');
+        const tooltipTitle = document.getElementById('tooltip-title');
+        const tooltipDesc = document.getElementById('tooltip-desc');
+        let lastRaycastTime = 0;
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+          const now = performance.now();
+          if (now - lastRaycastTime < 50) return;
+          lastRaycastTime = now;
+
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+          raycaster.setFromCamera(pointer, camera);
+
+          const hits = raycaster.intersectObjects(interactiveMeshes, false);
+          const info = hits[0]?.object?.userData?.partInfo;
+          if (info) {
+            tooltipTitle.textContent = info.title;
+            tooltipDesc.textContent = info.desc;
+            tooltip.style.left = `${Math.min(window.innerWidth - 260, e.clientX + 14)}px`;
+            tooltip.style.top = `${Math.min(window.innerHeight - 80, e.clientY + 14)}px`;
+            tooltip.classList.remove('hidden');
+          } else {
+            tooltip.classList.add('hidden');
+          }
+        }, { passive: true });
+
+        renderer.domElement.addEventListener('pointerleave', () => tooltip.classList.add('hidden'));
+
+        function handleResize() {
+          camera.aspect = Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight);
+          camera.updateProjectionMatrix();
+          renderer.setSize(container.clientWidth, container.clientHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          requestRender();
+        }
+        window.addEventListener('resize', handleResize);
+
+        const dummyMatrix = new THREE.Matrix4();
+        const dummyPos = new THREE.Vector3();
+        const dummyQuat = new THREE.Quaternion();
+        const dummyScale = new THREE.Vector3();
+        const zAxis = new THREE.Vector3(0, 0, 1);
+
+        function stepSimulation(dt) {
+          const clampedDt = Math.min(0.1, Math.max(0, dt));
+          if (!simulationRunning || clampedDt <= 0) return;
+
+          const radarLevel = currentWaterHeight;
+
+          if (runningPumpIndex === 0 && radarLevel >= PUMP_BAND.max) {
+            runningPumpIndex = nextPumpIndex;
+            nextPumpIndex = runningPumpIndex === 1 ? 2 : 1;
+            syncPumpFlowVisibility();
+          }
+
+          if (runningPumpIndex !== 0 && radarLevel <= PUMP_BAND.min) {
+            runningPumpIndex = 0;
+            syncPumpFlowVisibility();
+          }
+
+          let deltaH = 0;
+          if (inflowActive) deltaH += INFLOW_RISE_RATE * clampedDt;
+          if (runningPumpIndex !== 0) deltaH -= PUMP_DRAW_RATE * clampedDt;
+
+          if (deltaH !== 0) {
+            currentWaterHeight = Math.max(0, Math.min(MAX_WATER_HEIGHT, currentWaterHeight + deltaH));
+            updateWaterLevelDisplay();
+          }
+        }
+
+        function animate() {
+          const dt = clock.getDelta();
+          const elapsed = clock.getElapsedTime();
+
+          stepSimulation(dt);
+
+          if (targetCamPos && targetControlsTarget) {
+            camera.position.lerp(targetCamPos, 0.09);
+            controls.target.lerp(targetControlsTarget, 0.09);
+            if (camera.position.distanceTo(targetCamPos) < 0.02) {
+              camera.position.copy(targetCamPos);
+              controls.target.copy(targetControlsTarget);
+              targetCamPos = null;
+              targetControlsTarget = null;
+            }
+          }
+
+          if (dampingFramesLeft > 0) dampingFramesLeft--;
+
+          if (inflowActive) {
+            waterMat.opacity = 0.58 + Math.sin(elapsed * 2.2) * 0.04;
+            if (streamCurve) {
+              streamMat.opacity = 0.66 + Math.sin(elapsed * 5.0) * 0.08;
+              if (dropletsInstanced && dropletConfigs.length) {
+                for (let i = 0; i < dropletConfigs.length; i++) {
+                  const cfg = dropletConfigs[i];
+                  const t = (elapsed * 0.85 + cfg.phase) % 1;
+                  const pt = streamCurve.getPointAt(t);
+                  dummyPos.set(pt.x + cfg.jitterX, pt.y, pt.z + cfg.jitterZ);
+                  const s = Math.sin(t * Math.PI) * 1.15 + 0.25;
+                  dummyScale.set(s, s, s);
+                  dummyMatrix.compose(dummyPos, dummyQuat, dummyScale);
+                  dropletsInstanced.setMatrixAt(i, dummyMatrix);
+                }
+                dropletsInstanced.instanceMatrix.needsUpdate = true;
+              }
+            }
+          }
+
+          const p1Active = isPumpRunning(1);
+          const p2Active = isPumpRunning(2);
+          if (p1Active || p2Active) {
+            const animateRings = (entry, speed) => {
+              if (!entry?.curve) return;
+              entry.rings.forEach((ring) => {
+                const t = (elapsed * speed + ring.userData.phase) % 1;
+                ring.position.copy(entry.curve.getPointAt(t));
+                ring.quaternion.setFromUnitVectors(zAxis, entry.curve.getTangentAt(t).normalize());
+              });
+            };
+
+            if (p1Active) {
+              animateRings(pumpFlowData[1], 0.55);
+              const p1 = 0.25 + Math.sin(elapsed * 6.0) * 0.12;
+              pumpFlowData[1].pipeMeshes.forEach((m) => { m.emissiveIntensity = p1; });
+            }
+            if (p2Active) {
+              animateRings(pumpFlowData[2], 0.55);
+              const p2 = 0.25 + Math.sin(elapsed * 6.0 + 1.2) * 0.12;
+              pumpFlowData[2].pipeMeshes.forEach((m) => { m.emissiveIntensity = p2; });
+            }
+
+            animateRings(pumpFlowData.common, p1Active && p2Active ? 0.78 : 0.48);
+            const pCommon = (p1Active && p2Active ? 0.36 : 0.24) + Math.sin(elapsed * 6.5) * 0.12;
+            pumpFlowData.common.pipeMeshes.forEach((m) => { m.emissiveIntensity = pCommon; });
+
+            pumpBodyGroups.forEach((pb) => {
+              const active = isPumpRunning(pb.userData.pumpIndex);
+              if (active && pb.userData.basePos) {
+                const ph = pb.userData.phaseOffset || 0;
+                pb.position.x = pb.userData.basePos.x + Math.sin(elapsed * 42 + ph) * 0.0028;
+                pb.position.z = pb.userData.basePos.z + Math.cos(elapsed * 38 + ph) * 0.0028;
+              }
+            });
+          }
+
+          controls.update();
+          renderer.render(scene, camera);
+
+          if (hasContinuousAnimation()) requestAnimationFrame(animate);
+          else isAnimatingLoopRunning = false;
+        }
+
+        initLevelIndicatorMarkers();
+        updateInflowButtonsUI();
+        rebuildTankAssembly();
+        setCameraPreset('iso');
+        camera.position.copy(cameraPresets.iso.pos);
+        controls.target.copy(cameraPresets.iso.target);
+        targetCamPos = null;
+        targetControlsTarget = null;
+        startAnimationLoop();
+      } catch (err) {
+        showFatalError(err?.message || 'Neočekávaná chyba při vykreslování modelu.');
+      }
+    });
+  </script>
+</body>
+</html>

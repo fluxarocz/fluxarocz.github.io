@@ -124,6 +124,14 @@
             </div>
           </section>
 
+          <div class="block-separator" aria-hidden="true">•••</div>
+
+          <a class="simulator-banner" href="simulator/simulator..html">
+            <span>Jak stanice funguje...</span>
+          </a>
+
+          <div class="block-separator" aria-hidden="true">•••</div>
+
           <a
             class="event-banner"
             href="https://www.tech4envi.cz/"
@@ -178,5 +186,44 @@
         </div>
       </section>
     </main>
+
+    <dialog class="simulator-dialog" aria-labelledby="simulator-title">
+      <div class="simulator-dialog-header">
+        <h2 id="simulator-title">Jak stanice funguje</h2>
+        <button type="button" class="simulator-close" aria-label="Zavřít simulátor">×</button>
+      </div>
+      <iframe title="Interaktivní simulátor čerpací stanice" allow="fullscreen"></iframe>
+    </dialog>
+
+    <script>
+      const simulatorLink = document.querySelector(".simulator-banner");
+      const simulatorDialog = document.querySelector(".simulator-dialog");
+      const simulatorFrame = simulatorDialog.querySelector("iframe");
+
+      simulatorLink.addEventListener("click", (event) => {
+        event.preventDefault();
+        simulatorDialog.showModal();
+        simulatorFrame.src = simulatorLink.href;
+      });
+
+      simulatorDialog.querySelector(".simulator-close").addEventListener("click", () => {
+        simulatorDialog.close();
+      });
+
+      simulatorDialog.addEventListener("click", (event) => {
+        if (event.target === simulatorDialog) simulatorDialog.close();
+      });
+
+      simulatorDialog.addEventListener("close", () => {
+        simulatorFrame.removeAttribute("src");
+      });
+
+      simulatorFrame.addEventListener("load", () => {
+        if (!simulatorFrame.hasAttribute("src")) return;
+        simulatorFrame.contentDocument.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") simulatorDialog.close();
+        });
+      });
+    </script>
   </body>
 </html>
